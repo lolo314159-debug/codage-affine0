@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualiseur de Codage Affine</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background-color: #f4f4f9; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 20px; border-radius: 8px; shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        input, button { padding: 10px; margin: 5px 0; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; font-size: 0.9em; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #f2f2f2; }
+        .result { font-weight: bold; color: #2c3e50; font-size: 1.2em; margin-top: 10px; }
+        .warning { color: red; font-size: 0.8em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Chiffrement Affine : $(a \times x + b) \pmod{26}$</h2>
+    
+    <label>Paramètre <b>a</b> (doit être premier avec 26) :</label><br>
+    <input type="number" id="paramA" value="3" min="1"> 
+    <span id="warnA" class="warning"></span><br>
+    
+    <label>Paramètre <b>b</b> :</label><br>
+    <input type="number" id="paramB" value="5" min="0"><br>
+    
+    <label>Texte à coder :</label><br>
+    <input type="text" id="inputText" placeholder="MESSAGE" style="width: 80%;"><br>
+    
+    <div class="result">Résultat : <span id="output"></span></div>
+
+    <h3>Visualisation de l'Alphabet</h3>
+    <div id="tableContainer"></div>
+</div>
+
+<script>
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    function pgcd(a, b) {
+        while (b) { a %= b; [a, b] = [b, a]; }
+        return a;
+    }
+
+    function update() {
+        const a = parseInt(document.getElementById('paramA').value);
+        const b = parseInt(document.getElementById('paramB').value);
+        const text = document.getElementById('inputText').value.toUpperCase();
+        const warnA = document.getElementById('warnA');
+        
+        // Vérification mathématique pour 'a'
+        if (pgcd(a, 26) !== 1) {
+            warnA.innerText = "⚠️ 'a' doit être premier avec 26 (ex: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25)";
+        } else {
+            warnA.innerText = "";
+        }
+
+        // 1. Chiffrement du texte
+        let codedText = "";
+        for (let char of text) {
+            let x = alphabet.indexOf(char);
+            if (x !== -1) {
+                let y = (a * x + b) % 26;
+                codedText += alphabet[y];
+            } else {
+                codedText += char; // Garde les espaces/ponctuation
+            }
+        }
+        document.getElementById('output').innerText = codedText;
+
+        // 2. Génération du tableau
+        generateTable(a, b);
+    }
+
+    function generateTable(a, b) {
+        let html = "<table><tr><th>Reste (Index)</th>";
+        // Header : Index de 0 à 25
+        for (let i = 0; i < 26; i++) html += `<th>${i}</th>`;
+        html += "</tr><tr><td><b>Alphabet Original</b></td>";
+        for (let i = 0; i < 26; i++) html += `<td>${alphabet[i]}</td>`;
+        html += "</tr>";
+
+        // Calcul des lignes (quotients)
+        // Le max de (a*x + b) définit le nombre de lignes
+        let results = [];
+        let maxQuotient = 0;
+        for (let x = 0; x < 26; x++) {
+            let val = a * x + b;
+            let q = Math.floor(val / 26);
+            let r = val % 26;
+            results.push({q, r, char: alphabet[r]});
+            if (q > maxQuotient) maxQuotient = q;
+        }
+
+        for (let q = 0; q <= maxQuotient; q++) {
+            html += `<tr><td><b>Quotient ${q}</b></td>`;
+            for (let r = 0; r < 26; r++) {
+                let found = results.find(res => res.q === q && res.r === r);
+                html += `<td>${found ? found.char : "-"}</td>`;
+            }
+            html += "</tr>";
+        }
+
+        html += "</table>";
+        document.getElementById('tableContainer').innerHTML = html;
+    }
+
+    document.getElementById('paramA').addEventListener('input', update);
+    document.getElementById('paramB').addEventListener('input', update);
+    document.getElementById('inputText').addEventListener('input', update);
+
+    update(); // Init
+</script>
+
+</body>
+</html>
