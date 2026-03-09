@@ -39,83 +39,82 @@
 </div>
 
 <script>
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    // On attend que le document soit totalement chargé
+    document.addEventListener('DOMContentLoaded', function() {
+        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-    function pgcd(a, b) {
-        while (b) { a %= b; [a, b] = [b, a]; }
-        return a;
-    }
-
-    function update() {
-        const a = parseInt(document.getElementById('paramA').value);
-        const b = parseInt(document.getElementById('paramB').value);
-        const text = document.getElementById('inputText').value.toUpperCase();
-        const warnA = document.getElementById('warnA');
-        
-        // Vérification mathématique pour 'a'
-        if (pgcd(a, 26) !== 1) {
-            warnA.innerText = "⚠️ 'a' doit être premier avec 26 (ex: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25)";
-        } else {
-            warnA.innerText = "";
+        function pgcd(a, b) {
+            while (b) { a %= b; [a, b] = [b, a]; }
+            return a;
         }
 
-        // 1. Chiffrement du texte
-        let codedText = "";
-        for (let char of text) {
-            let x = alphabet.indexOf(char);
-            if (x !== -1) {
-                let y = (a * x + b) % 26;
-                codedText += alphabet[y];
-            } else {
-                codedText += char; // Garde les espaces/ponctuation
+        function update() {
+            const elA = document.getElementById('paramA');
+            const elB = document.getElementById('paramB');
+            const elInput = document.getElementById('inputText');
+            
+            if(!elA || !elB || !elInput) return;
+
+            const a = parseInt(elA.value) || 0;
+            const b = parseInt(elB.value) || 0;
+            const text = elInput.value.toUpperCase();
+            
+            // Calcul du résultat
+            let codedText = "";
+            for (let char of text) {
+                let x = alphabet.indexOf(char);
+                if (x !== -1) {
+                    let y = (a * x + b) % 26;
+                    codedText += alphabet[y];
+                } else {
+                    codedText += char;
+                }
             }
-        }
-        document.getElementById('output').innerText = codedText;
-
-        // 2. Génération du tableau
-        generateTable(a, b);
-    }
-
-    function generateTable(a, b) {
-        let html = "<table><tr><th>Reste (Index)</th>";
-        // Header : Index de 0 à 25
-        for (let i = 0; i < 26; i++) html += `<th>${i}</th>`;
-        html += "</tr><tr><td><b>Alphabet Original</b></td>";
-        for (let i = 0; i < 26; i++) html += `<td>${alphabet[i]}</td>`;
-        html += "</tr>";
-
-        // Calcul des lignes (quotients)
-        // Le max de (a*x + b) définit le nombre de lignes
-        let results = [];
-        let maxQuotient = 0;
-        for (let x = 0; x < 26; x++) {
-            let val = a * x + b;
-            let q = Math.floor(val / 26);
-            let r = val % 26;
-            results.push({q, r, char: alphabet[r]});
-            if (q > maxQuotient) maxQuotient = q;
+            document.getElementById('output').innerText = codedText;
+            
+            // Mise à jour du tableau
+            generateTable(a, b);
         }
 
-        for (let q = 0; q <= maxQuotient; q++) {
-            html += `<tr><td><b>Quotient ${q}</b></td>`;
-            for (let r = 0; r < 26; r++) {
-                let found = results.find(res => res.q === q && res.r === r);
-                html += `<td>${found ? found.char : "-"}</td>`;
-            }
+        function generateTable(a, b) {
+            let html = "<table><tr><th>Reste</th>";
+            for (let i = 0; i < 26; i++) html += `<th>${i}</th>`;
+            html += "</tr><tr><td style='background:#eee'><b>Alphabet</b></td>";
+            for (let i = 0; i < 26; i++) html += `<td>${alphabet[i]}</td>`;
             html += "</tr>";
+
+            let results = [];
+            let maxQuotient = 0;
+            for (let x = 0; x < 26; x++) {
+                let val = a * x + b;
+                let q = Math.floor(val / 26);
+                let r = val % 26;
+                results.push({q, r, char: alphabet[r]});
+                if (q > maxQuotient) maxQuotient = q;
+            }
+
+            for (let q = 0; q <= maxQuotient; q++) {
+                html += `<tr><td style='background:#eee'><b>Quotient ${q}</b></td>`;
+                for (let r = 0; r < 26; r++) {
+                    let found = results.find(res => res.q === q && res.r === r);
+                    html += `<td>${found ? `<b>${found.char}</b>` : "-"}</td>`;
+                }
+                html += "</tr>";
+            }
+            document.getElementById('tableContainer').innerHTML = html + "</table>";
         }
 
-        html += "</table>";
-        document.getElementById('tableContainer').innerHTML = html;
-    }
+        // Écouteurs d'événements
+        document.getElementById('paramA').addEventListener('input', update);
+        document.getElementById('paramB').addEventListener('input', update);
+        document.getElementById('inputText').addEventListener('input', update);
 
-    document.getElementById('paramA').addEventListener('input', update);
-    document.getElementById('paramB').addEventListener('input', update);
-    document.getElementById('inputText').addEventListener('input', update);
-
-    update(); // Init
+        // Lancement initial
+        update();
+    });
 </script>
 
 </body>
 
 </html>
+
